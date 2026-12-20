@@ -1,0 +1,658 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>مولّد المواقع</title>
+<meta name="claude:search" content="أداة لتوليد مواقع ويب كاملة بالذكاء الاصطناعي: تكتب وصف الموقع بالعربي أو الإنجليزي أو تختار قالباً جاهزاً، فيطلع لك موقع HTML واحد أو متعدد الصفحات مع معاينة مباشرة وتعديل بالكلام وتحميل وسجل نسخ. AI website builder, site generator, landing page maker with templates and version history.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: brief + history stack on the start side, live workbench (preview/code) on the end side; stacks on phones. */
+:root {
+  --bg: #f1f4f2;
+  --panel: #ffffff;
+  --fg: #13201b;
+  --muted: #5d6b65;
+  --line: #d7dfda;
+  --accent: #0b7a6f;
+  --accent-fg: #ffffff;
+  --soft: #e3efeb;
+  --warn: #9a5b00;
+  --code-bg: #0f1a16;
+  --code-fg: #cfe5dc;
+  --font-body: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Space Grotesk", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1311; --panel: #141d1a; --fg: #e4efe9; --muted: #92a39b; --line: #26332e;
+    --accent: #4fd1bd; --accent-fg: #06201b; --soft: #19302a; --warn: #f0b45a;
+    --code-bg: #0a100e; --code-fg: #cfe5dc; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1311; --panel: #141d1a; --fg: #e4efe9; --muted: #92a39b; --line: #26332e;
+  --accent: #4fd1bd; --accent-fg: #06201b; --soft: #19302a; --warn: #f0b45a;
+  --code-bg: #0a100e; --code-fg: #cfe5dc; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body);
+  font-size: 15px; line-height: 1.6;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; min-width: 0; }
+h1 { font-family: var(--font-display); font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h2 { font-size: 1rem; margin: 0; }
+.tag { color: var(--muted); font-size: 0.9rem; }
+button, select, textarea, input { font: inherit; color: inherit; }
+.btn {
+  border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  padding: 8px 14px; border-radius: 8px; cursor: pointer; min-height: 40px;
+}
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, .chip:focus-visible, .seg button:focus-visible {
+  outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+.btn.primary:disabled { opacity: .55; cursor: progress; }
+.btn.ghost { background: transparent; }
+.btn.small { min-height: 32px; padding: 3px 10px; font-size: 0.85rem; }
+.grid { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 880px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.side { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+label.lbl, span.lbl { font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 6px; }
+textarea, input[type=text], select {
+  width: 100%; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 12px;
+}
+textarea { min-height: 130px; resize: vertical; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 12px;
+  cursor: pointer; font-size: 0.85rem; color: var(--muted);
+}
+.chip:hover { color: var(--fg); border-color: var(--accent); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 420px) { .row2 { grid-template-columns: minmax(0, 1fr); } }
+.hint { color: var(--muted); font-size: 0.82rem; margin: 0; }
+.bench { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { border: 0; background: transparent; padding: 7px 14px; cursor: pointer; min-height: 38px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--soft); color: var(--fg); font-weight: 600; }
+.stage {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  min-height: 520px; display: flex; justify-content: center; overflow: hidden; position: relative;
+}
+.stage iframe { border: 0; background: #fff; width: 100%; height: 640px; max-width: 100%; transition: width .2s; }
+.stage.mobile iframe { width: 390px; }
+.empty { padding: 48px 24px; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; }
+.empty strong { font-family: var(--font-display); color: var(--fg); font-size: 1.15rem; }
+pre.code {
+  margin: 0; background: var(--code-bg); color: var(--code-fg); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55;
+  padding: 16px; border-radius: 12px; overflow: auto; max-height: 640px; min-height: 300px; white-space: pre; direction: ltr; text-align: left;
+}
+.status { min-height: 1.4em; font-size: 0.88rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+.status.err { color: var(--warn); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1s infinite ease-in-out; flex: none; }
+@keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .dot { animation: none; } .stage iframe { transition: none; } }
+.refine { display: flex; gap: 8px; }
+.refine input { flex: 1; min-width: 0; }
+.hist-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow: auto; }
+.hist-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.hist-item.cur { border-color: var(--accent); background: var(--soft); }
+.hist-meta { min-width: 0; display: flex; flex-direction: column; }
+.hist-title { font-weight: 600; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist-sub { color: var(--muted); font-size: 0.78rem; }
+.hist-acts { display: flex; gap: 6px; flex: none; }
+[hidden] { display: none !important; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1 id="t-title">مولّد المواقع</h1>
+      <span class="tag" id="t-tag"></span>
+    </div>
+    <button class="btn ghost" id="lang" type="button">English</button>
+  </header>
+
+  <div class="grid">
+    <div class="side">
+      <section class="panel" aria-labelledby="t-brief">
+        <div>
+          <span class="lbl" id="t-templates"></span>
+          <div class="chips" id="templates"></div>
+        </div>
+        <div>
+          <label class="lbl" for="brief" id="t-brief"></label>
+          <textarea id="brief"></textarea>
+          <p class="hint" id="t-brief-hint"></p>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="style" id="t-style"></label>
+            <select id="style"></select>
+          </div>
+          <div>
+            <label class="lbl" for="sitelang" id="t-sitelang"></label>
+            <select id="sitelang"></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div>
+            <label class="lbl" for="pages" id="t-pages"></label>
+            <select id="pages"></select>
+          </div>
+          <div>
+            <label class="lbl" for="color" id="t-color"></label>
+            <input type="text" id="color">
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn primary" id="go" type="button"></button>
+          <button class="btn" id="stop" type="button" hidden></button>
+        </div>
+        <div class="status" id="status" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" id="hist-panel" aria-labelledby="t-hist" hidden>
+        <h2 id="t-hist"></h2>
+        <p class="hint" id="hist-note"></p>
+        <ul class="hist-list" id="hist-list"></ul>
+      </section>
+    </div>
+
+    <section class="bench" aria-label="workbench">
+      <div class="bar">
+        <div class="seg" role="group" id="tabs">
+          <button type="button" data-tab="preview" aria-pressed="true" id="tab-preview"></button>
+          <button type="button" data-tab="code" aria-pressed="false" id="tab-code"></button>
+        </div>
+        <div class="seg" role="group" id="devices">
+          <button type="button" data-dev="desktop" aria-pressed="true" id="dev-desktop"></button>
+          <button type="button" data-dev="mobile" aria-pressed="false" id="dev-mobile"></button>
+        </div>
+        <div style="display:flex; gap:8px">
+          <button class="btn" id="copy" type="button" disabled></button>
+          <button class="btn" id="save" type="button" disabled></button>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="empty" id="empty">
+          <strong id="t-empty-h"></strong>
+          <span id="t-empty-p"></span>
+        </div>
+        <iframe id="frame" title="preview" sandbox="allow-scripts" hidden></iframe>
+      </div>
+      <pre class="code" id="code" hidden></pre>
+
+      <div class="refine" id="refine" hidden>
+        <input type="text" id="tweak" aria-label="tweak">
+        <button class="btn primary" id="apply" type="button"></button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  /* Template fields: n name, b brief, s style index, l site-language index, c colors, p pages index (0 single, 1 multi). */
+  var I18N = {
+    ar: {
+      dir: "rtl", other: "English",
+      title: "مولّد المواقع",
+      tag: "اكتب وصف الموقع أو اختر قالباً، واستلم موقع كامل جاهز للمعاينة والتحميل",
+      templates: "قوالب جاهزة (اضغط لتعبئة الوصف)",
+      brief: "وصف الموقع",
+      briefPh: "مثال: موقع لمطعم مأكولات بحرية في الإسكندرية، فيه قائمة طعام، معرض صور، وحجز طاولات.",
+      briefHint: "كل ما زادت التفاصيل (الأقسام، النبرة، الجمهور) كانت النتيجة أدق.",
+      style: "الأسلوب", sitelang: "لغة الموقع", pages: "عدد الصفحات", color: "ألوان أو هوية (اختياري)",
+      colorPh: "مثال: أزرق داكن مع ذهبي",
+      go: "ولّد الموقع", stop: "إيقاف", again: "ولّد من جديد",
+      preview: "معاينة", code: "الكود", desktop: "كمبيوتر", mobile: "موبايل",
+      copy: "نسخ الكود", copied: "تم النسخ", save: "تحميل HTML",
+      emptyH: "الموقع هيظهر هنا",
+      emptyP: "اختر قالباً أو اكتب وصفك واضغط ولّد الموقع. بيستغرق من نصف دقيقة لدقيقتين.",
+      tweak: "عدّل بالكلام: مثلاً خلّي الألوان أغمق وأضف قسم أسئلة شائعة",
+      apply: "طبّق التعديل",
+      working: "جاري الكتابة…", done: "جاهز. جرّب المعاينة ثم حمّل الملف.",
+      needBrief: "اكتب وصف الموقع الأول.",
+      unavailable: "التوليد غير متاح في العرض ده. افتح الصفحة من حسابك على Claude.",
+      denied: "تم رفض الإذن. اسمح للصفحة تسأل Claude وجرّب تاني.",
+      limited: "وصلت للحد المسموح مؤقتاً. استنى شوية وجرّب تاني.",
+      failed: "حصلت مشكلة في التوليد. جرّب تاني.",
+      noHtml: "الرد ما كانش فيه كود موقع. جرّب تاني بوصف أوضح.",
+      cut: "الموقع اتقطع قبل النهاية. اطلب تعديل صغير يكمّله، أو ولّد من جديد بوصف أقصر.",
+      stopped: "تم الإيقاف.",
+      saveFail: "التحميل مش متاح هنا. استخدم نسخ الكود.",
+      styles: ["حديث ونظيف", "جريء وملوّن", "فخم وهادئ", "بسيط جداً", "ألعاب ومرح"],
+      langs: ["عربي", "English", "عربي + English"],
+      pageOpts: ["صفحة واحدة طويلة", "متعدد الصفحات (٣ إلى ٥)"],
+      hist: "السجل",
+      histNote: "كل نسخة بتتحفظ تلقائياً وبتظهر ليك إنت بس.",
+      histLoading: "جاري تحميل السجل…",
+      histEmpty: "لسه مفيش نسخ. أول موقع تولّده هيتحفظ هنا.",
+      histSlow: "السجل بياخد وقت. ممكن يكون غير محدّث.",
+      histFail: "تعذّر حفظ النسخة في السجل.",
+      restore: "استرجاع", del: "حذف", editLabel: "تعديل: ", untitled: "موقع بدون عنوان",
+      templatesData: [
+        { n: "مطعم", b: "موقع لمطعم مأكولات بحرية في الإسكندرية. الأقسام: قصة المطعم، قائمة الطعام بالأسعار بالجنيه، معرض صور، مواعيد العمل، وحجز طاولات بنموذج بسيط.", s: 2, l: 0, c: "أزرق بحري مع لمسة برتقالي مرجاني", p: 0 },
+        { n: "بورتفوليو مصمم", b: "موقع بورتفوليو لمصمم جرافيك مستقل. الأقسام: نبذة عني، ٦ أعمال مختارة مع تفاصيل كل مشروع، الخدمات والأسعار التقريبية، وفورم تواصل.", s: 3, l: 0, c: "أبيض وأسود مع لون واحد جريء", p: 1 },
+        { n: "متجر ملابس", b: "متجر إلكتروني لملابس رجالي عصرية. منتجات مميزة، فئات، فلترة بالمقاس واللون، سلة مشتريات تفاعلية بإجمالي السعر، وآراء العملاء.", s: 1, l: 0, c: "", p: 1 },
+        { n: "شركة برمجيات", b: "صفحة هبوط لشركة برمجيات ناشئة تقدم أداة إدارة مشاريع للفرق الصغيرة. مميزات المنتج، باقات الأسعار، أسئلة شائعة، شعارات عملاء، وزر طلب عرض تجريبي.", s: 0, l: 2, c: "بنفسجي هادئ مع رمادي", p: 0 },
+        { n: "عيادة أسنان", b: "موقع لعيادة أسنان في القاهرة. الخدمات، فريق الأطباء، صور قبل وبعد، آراء المرضى، ونموذج حجز موعد مع اختيار الخدمة.", s: 0, l: 0, c: "أبيض مع أخضر مائي", p: 1 },
+        { n: "عقارات", b: "موقع لشركة عقارات. بحث بالمنطقة والسعر، بطاقات عقارات مميزة بمساحة وعدد الغرف، تفاصيل كل عقار، وطلب معاينة.", s: 2, l: 0, c: "كحلي مع ذهبي", p: 1 },
+        { n: "أكاديمية كورسات", b: "منصة كورسات أونلاين لتعلّم البرمجة بالعربي. قائمة الكورسات بالمستوى والمدة، منهج كل كورس، المدربين، أسعار الاشتراك، وأسئلة شائعة.", s: 4, l: 0, c: "", p: 1 },
+        { n: "دعوة فرح", b: "موقع دعوة فرح لعريس وعروسة. عدّاد تنازلي لليوم الكبير، قصتنا، البرنامج بالمواعيد، الموقع وخريطة بسيطة، وتأكيد حضور بفورم.", s: 2, l: 0, c: "أخضر زيتوني مع كريمي", p: 0 }
+      ]
+    },
+    en: {
+      dir: "ltr", other: "عربي",
+      title: "Site generator",
+      tag: "Describe a website or pick a template, then preview and download a complete one",
+      templates: "Templates (click to fill the brief)",
+      brief: "Website description",
+      briefPh: "Example: A site for a seafood restaurant in Alexandria with a menu, photo gallery and table booking.",
+      briefHint: "More detail (sections, tone, audience) gives a closer result.",
+      style: "Style", sitelang: "Site language", pages: "Pages", color: "Colors or brand (optional)",
+      colorPh: "Example: navy with gold",
+      go: "Generate site", stop: "Stop", again: "Generate again",
+      preview: "Preview", code: "Code", desktop: "Desktop", mobile: "Mobile",
+      copy: "Copy code", copied: "Copied", save: "Download HTML",
+      emptyH: "Your site will appear here",
+      emptyP: "Pick a template or describe a site and press Generate. It takes between half a minute and two.",
+      tweak: "Tweak it in words: make the colors darker, add an FAQ section",
+      apply: "Apply change",
+      working: "Writing the site…", done: "Ready. Check the preview, then download the file.",
+      needBrief: "Write a description first.",
+      unavailable: "Generation is not available in this view. Open the page from your Claude account.",
+      denied: "Permission was declined. Allow the page to ask Claude and try again.",
+      limited: "Temporary limit reached. Wait a moment and try again.",
+      failed: "Generation failed. Try again.",
+      noHtml: "The reply had no site code. Try again with a clearer description.",
+      cut: "The site was cut off before the end. Ask for a small change to finish it, or regenerate with a shorter brief.",
+      stopped: "Stopped.",
+      saveFail: "Download is not available here. Use Copy code.",
+      styles: ["Modern and clean", "Bold and colorful", "Elegant and calm", "Ultra minimal", "Playful"],
+      langs: ["Arabic", "English", "Arabic + English"],
+      pageOpts: ["One long page", "Multi-page (3 to 5)"],
+      hist: "History",
+      histNote: "Every version is saved automatically and is visible only to you.",
+      histLoading: "Loading history…",
+      histEmpty: "No versions yet. The first site you generate will be saved here.",
+      histSlow: "History is slow to load and may be out of date.",
+      histFail: "Could not save this version to history.",
+      restore: "Restore", del: "Delete", editLabel: "Edit: ", untitled: "Untitled site",
+      templatesData: [
+        { n: "Restaurant", b: "A site for a seafood restaurant on the Mediterranean coast. Sections: our story, menu with prices, photo gallery, opening hours, and a simple table-booking form.", s: 2, l: 1, c: "Sea blue with a coral accent", p: 0 },
+        { n: "Designer portfolio", b: "A portfolio for a freelance graphic designer. Sections: about, six selected projects with a detail view each, services with rough pricing, and a contact form.", s: 3, l: 1, c: "Black and white with one bold color", p: 1 },
+        { n: "Clothing store", b: "An online store for modern men's clothing. Featured products, categories, filtering by size and color, an interactive cart with a running total, and customer reviews.", s: 1, l: 1, c: "", p: 1 },
+        { n: "Software startup", b: "A landing page for a startup selling a project-management tool for small teams. Product features, pricing tiers, FAQ, customer logos, and a request-demo button.", s: 0, l: 1, c: "Calm violet with gray", p: 0 },
+        { n: "Dental clinic", b: "A website for a dental clinic. Services, the team of doctors, before and after photos, patient reviews, and an appointment form with service selection.", s: 0, l: 1, c: "White with aqua green", p: 1 },
+        { n: "Real estate", b: "A real-estate agency site. Search by area and price, featured property cards with size and bedrooms, a detail view per property, and a request-viewing form.", s: 2, l: 1, c: "Navy with gold", p: 1 },
+        { n: "Course academy", b: "An online academy for learning to code. Course list with level and duration, each course syllabus, instructors, subscription pricing, and FAQ.", s: 4, l: 1, c: "", p: 1 },
+        { n: "Wedding invite", b: "A wedding invitation site for a couple. Countdown to the big day, our story, the schedule with times, venue with a simple map, and an RSVP form.", s: 2, l: 1, c: "Olive green with cream", p: 0 }
+      ]
+    }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var lang = "ar";
+  try { var saved = localStorage.getItem("sg-lang"); if (saved === "en" || saved === "ar") lang = saved; } catch (e) {}
+  var state = { html: "", raw: "", busy: false, ctrl: null, tab: "preview", dev: "desktop", curId: null };
+  var sample = null, downloads = null;
+  var db = null, uid = null, hist = [], histLoaded = false, histTimer = null;
+
+  function T() { return I18N[lang]; }
+
+  function fillSelect(sel, items) {
+    var cur = sel.selectedIndex < 0 ? 0 : sel.selectedIndex;
+    sel.textContent = "";
+    items.forEach(function (label, i) {
+      var o = document.createElement("option");
+      o.value = String(i); o.textContent = label; sel.appendChild(o);
+    });
+    sel.selectedIndex = cur;
+  }
+
+  function applyLang() {
+    var t = T();
+    document.documentElement.lang = lang;
+    document.documentElement.dir = t.dir;
+    $("t-title").textContent = t.title;
+    $("t-tag").textContent = t.tag;
+    $("lang").textContent = t.other;
+    $("t-templates").textContent = t.templates;
+    $("t-brief").textContent = t.brief;
+    $("brief").placeholder = t.briefPh;
+    $("t-brief-hint").textContent = t.briefHint;
+    $("t-style").textContent = t.style;
+    $("t-sitelang").textContent = t.sitelang;
+    $("t-pages").textContent = t.pages;
+    $("t-color").textContent = t.color;
+    $("color").placeholder = t.colorPh;
+    $("go").textContent = state.html ? t.again : t.go;
+    $("stop").textContent = t.stop;
+    $("tab-preview").textContent = t.preview;
+    $("tab-code").textContent = t.code;
+    $("dev-desktop").textContent = t.desktop;
+    $("dev-mobile").textContent = t.mobile;
+    $("copy").textContent = t.copy;
+    $("save").textContent = t.save;
+    $("t-empty-h").textContent = t.emptyH;
+    $("t-empty-p").textContent = t.emptyP;
+    $("tweak").placeholder = t.tweak;
+    $("tweak").setAttribute("aria-label", t.tweak);
+    $("apply").textContent = t.apply;
+    $("t-hist").textContent = t.hist;
+    $("hist-note").textContent = t.histNote;
+    fillSelect($("style"), t.styles);
+    fillSelect($("sitelang"), t.langs);
+    fillSelect($("pages"), t.pageOpts);
+    var box = $("templates");
+    box.textContent = "";
+    t.templatesData.forEach(function (tpl) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = tpl.n;
+      b.addEventListener("click", function () {
+        $("brief").value = tpl.b;
+        $("style").selectedIndex = tpl.s;
+        $("sitelang").selectedIndex = tpl.l;
+        $("pages").selectedIndex = tpl.p;
+        $("color").value = tpl.c;
+        $("brief").focus();
+      });
+      box.appendChild(b);
+    });
+    renderHist();
+  }
+
+  function setStatus(msg, kind) {
+    var el = $("status");
+    el.textContent = "";
+    el.className = "status" + (kind === "err" ? " err" : "");
+    if (kind === "busy") { var d = document.createElement("span"); d.className = "dot"; el.appendChild(d); }
+    if (msg) el.appendChild(document.createTextNode(msg));
+  }
+
+  function showTab() {
+    var showCode = state.tab === "code" && state.raw;
+    $("stage").hidden = !!showCode;
+    $("code").hidden = !showCode;
+    Array.prototype.forEach.call($("tabs").children, function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-tab") === state.tab));
+    });
+  }
+
+  function showDevice() {
+    $("stage").classList.toggle("mobile", state.dev === "mobile");
+    Array.prototype.forEach.call($("devices").children, function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-dev") === state.dev));
+    });
+  }
+
+  function extractHtml(text) {
+    var m = text.match(/```(?:html)?\s*\n([\s\S]*?)(?:```|$)/i);
+    var body = m ? m[1] : text;
+    var i = body.search(/<!doctype html|<html[\s>]/i);
+    if (i > 0) body = body.slice(i);
+    return /<(html|body|head|div|section|main)[\s>]/i.test(body) ? body.trim() : "";
+  }
+
+  function buildPrompt(refine) {
+    var multi = $("pages").selectedIndex === 1;
+    var siteLang = ["Arabic (set dir=rtl and lang=ar)", "English (dir=ltr, lang=en)", "Bilingual Arabic and English with a visible language toggle that switches dir and lang"][$("sitelang").selectedIndex] || "Arabic";
+    var styleName = ["modern and clean", "bold and colorful", "elegant and calm", "ultra minimal", "playful"][$("style").selectedIndex] || "modern and clean";
+    var rules = [
+      "You are a senior web designer and front-end engineer. Output ONE complete, self-contained HTML document: inline <style> and inline <script>, no build step.",
+      "Quality bar: distinctive visual identity specific to the subject (not a generic template), a real type scale, a deliberate color palette with CSS variables, good spacing, accessible contrast, visible focus states, and a layout that is fully responsive down to 360px with no horizontal scroll.",
+      "Write real, specific copy for the subject. No lorem ipsum. Invent plausible names, prices, and details and keep them consistent.",
+      "No external images or network calls: draw visuals with CSS, inline SVG, or gradients and shapes. Google Fonts via <link> is allowed; use a font stack fallback.",
+      "Make it interactive where it helps (working nav, mobile menu, form validation with a friendly success message, tabs, cart, accordion). Forms must not submit anywhere: handle submit in JS.",
+      "Site language: " + siteLang + ". Visual style: " + styleName + "."
+    ];
+    if (multi) {
+      rules.push("Structure: a multi-page site inside this one file, with 3 to 5 pages (for example Home, one or two inner pages, Contact). Each page is a <section data-page=\"name\">. Only one page is visible at a time. A shared header with navigation and a shared footer stay on every page. Navigation links switch pages with a JS function that toggles the hidden attribute, marks the active link with aria-current, updates document.title, and scrolls to the top. It must work without any URL change, because the file runs inside a sandboxed frame; using location.hash as an optional extra is fine. Calls to action on one page link to other pages through the same function.");
+      rules.push("Keep the file under roughly 1000 lines so it finishes. Reply with ONLY the code inside a single ```html block, no explanation before or after.");
+    } else {
+      rules.push("Structure: one long page with a sticky header whose links scroll smoothly to each section.");
+      rules.push("Keep the file under roughly 700 lines so it finishes. Reply with ONLY the code inside a single ```html block, no explanation before or after.");
+    }
+    var parts = [rules.join("\n")];
+    if (refine) {
+      parts.push("Here is the current site:\n```html\n" + state.html + "\n```");
+      parts.push("Apply this change, keep everything else working, and return the full updated document: " + refine);
+    } else {
+      parts.push("Website brief: " + $("brief").value.trim());
+      var c = $("color").value.trim();
+      if (c) parts.push("Preferred colors or brand: " + c);
+    }
+    return parts.join("\n\n");
+  }
+
+  function errMessage(e) {
+    var t = T(), c = e && e.code;
+    if (c === "not_granted") return t.denied;
+    if (c === "rate_limited") return t.limited;
+    return t.failed;
+  }
+
+  /* ---------- history (private per viewer, in db) ---------- */
+  function fmtTime(ts) {
+    try { return new Date(ts).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB", { dateStyle: "short", timeStyle: "short" }); }
+    catch (e) { return ""; }
+  }
+
+  function renderHist() {
+    var list = $("hist-list");
+    if (!list) return;
+    var t = T();
+    list.textContent = "";
+    if (!histLoaded) {
+      var li0 = document.createElement("li"); li0.className = "hint"; li0.textContent = t.histLoading; list.appendChild(li0); return;
+    }
+    if (!hist.length) {
+      var li1 = document.createElement("li"); li1.className = "hint"; li1.textContent = t.histEmpty; list.appendChild(li1); return;
+    }
+    hist.forEach(function (h) {
+      var li = document.createElement("li");
+      li.className = "hist-item" + (h.id === state.curId ? " cur" : "");
+      var meta = document.createElement("div"); meta.className = "hist-meta";
+      var ti = document.createElement("span"); ti.className = "hist-title"; ti.textContent = h.title || t.untitled;
+      var su = document.createElement("span"); su.className = "hist-sub"; su.textContent = fmtTime(h.ts);
+      meta.appendChild(ti); meta.appendChild(su);
+      var acts = document.createElement("div"); acts.className = "hist-acts";
+      var r = document.createElement("button"); r.type = "button"; r.className = "btn small"; r.textContent = t.restore;
+      r.addEventListener("click", function () { restoreVersion(h); });
+      var d = document.createElement("button"); d.type = "button"; d.className = "btn small ghost"; d.textContent = t.del;
+      d.addEventListener("click", function () { deleteVersion(h); });
+      acts.appendChild(r); acts.appendChild(d);
+      li.appendChild(meta); li.appendChild(acts);
+      list.appendChild(li);
+    });
+  }
+
+  function subscribeHist() {
+    var col = db.collection("data/users/" + uid);
+    histTimer = setTimeout(function () { if (!histLoaded) { histLoaded = true; renderHist(); $("hist-note").textContent = T().histSlow; } }, 10000);
+    col.orderBy("ts", "desc").limit(30).onSnapshot(function (snap) {
+      hist = snap.docs.map(function (d) {
+        var x = d.data() || {};
+        return { id: d.id, ts: x.ts || 0, title: String(x.title || ""), html: String(x.html || "") };
+      });
+      if (!snap.metadata.fromCache || hist.length) { histLoaded = true; clearTimeout(histTimer); $("hist-note").textContent = T().histNote; }
+      renderHist();
+    }, function () { histLoaded = true; clearTimeout(histTimer); renderHist(); });
+  }
+
+  function saveVersion(html, label) {
+    if (!db || !uid) return Promise.resolve(null);
+    var m = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+    var title = (m && m[1].trim()) || $("brief").value.trim().slice(0, 50) || T().untitled;
+    if (label) title = label + " · " + title;
+    title = title.slice(0, 90);
+    try { if (new Blob([html]).size > 240000) return Promise.resolve(null); } catch (e) {}
+    var col = db.collection("data/users/" + uid);
+    var prune = hist.length >= 30 ? col.doc(hist[hist.length - 1].id).delete().catch(function () {}) : Promise.resolve();
+    return prune.then(function () { return col.add({ ts: Date.now(), title: title, html: html }); })
+      .then(function (ref) { state.curId = ref.id; renderHist(); return ref.id; })
+      .catch(function () { $("hist-note").textContent = T().histFail; return null; });
+  }
+
+  function loadHtml(html) {
+    state.html = html; state.raw = html;
+    $("code").textContent = html;
+    $("frame").srcdoc = html;
+    $("frame").hidden = false; $("empty").hidden = true;
+    $("refine").hidden = false;
+    $("copy").disabled = false; $("save").disabled = !downloads;
+    $("go").textContent = T().again;
+  }
+
+  function restoreVersion(h) {
+    if (state.busy || !h.html) return;
+    loadHtml(h.html);
+    state.curId = h.id; state.tab = "preview"; showTab(); renderHist();
+    setStatus(T().done);
+  }
+
+  function deleteVersion(h) {
+    if (!db || !uid) return;
+    db.collection("data/users/" + uid).doc(h.id).delete().then(function () {
+      if (state.curId === h.id) state.curId = null;
+    }).catch(function () {});
+  }
+
+  /* ---------- generation ---------- */
+  var lastPaint = 0;
+  function run(refine) {
+    var t = T();
+    if (state.busy) return;
+    if (!sample) { setStatus(t.unavailable, "err"); return; }
+    if (!refine && !$("brief").value.trim()) { setStatus(t.needBrief, "err"); $("brief").focus(); return; }
+    state.busy = true;
+    state.ctrl = new AbortController();
+    $("go").disabled = true; $("apply").disabled = true;
+    $("stop").hidden = false;
+    setStatus(t.working, "busy");
+    state.tab = "code"; state.raw = "…"; showTab();
+    $("code").hidden = false; $("stage").hidden = true;
+    $("code").textContent = "";
+    sample(buildPrompt(refine), {
+      modelTier: "complex",
+      cache: false,
+      signal: state.ctrl.signal,
+      onText: function (p) {
+        var now = Date.now();
+        if (now - lastPaint < 120) return;
+        lastPaint = now;
+        var pre = $("code");
+        pre.textContent = p.text;
+        pre.scrollTop = pre.scrollHeight;
+      }
+    }).then(function (res) {
+      var html = extractHtml(res.text || "");
+      if (!html) { setStatus(t.noHtml, "err"); restore(); return; }
+      loadHtml(html);
+      state.tab = "preview";
+      setStatus(res.truncated ? t.cut : t.done, res.truncated ? "err" : "");
+      finish();
+      saveVersion(html, refine ? t.editLabel.trim() : "");
+    }).catch(function (e) {
+      if (e && (e.name === "AbortError" || e.code === "aborted")) setStatus(t.stopped);
+      else setStatus(errMessage(e), "err");
+      restore();
+    });
+  }
+
+  function restore() {
+    state.raw = state.html;
+    if (state.html) $("code").textContent = state.html;
+    state.tab = "preview";
+    finish();
+  }
+
+  function finish() {
+    state.busy = false; state.ctrl = null;
+    $("go").disabled = false; $("apply").disabled = false;
+    $("stop").hidden = true;
+    showTab();
+  }
+
+  $("go").addEventListener("click", function () { run(""); });
+  $("apply").addEventListener("click", function () {
+    var v = $("tweak").value.trim();
+    if (!v) { $("tweak").focus(); return; }
+    run(v);
+    $("tweak").value = "";
+  });
+  $("tweak").addEventListener("keydown", function (e) { if (e.key === "Enter") $("apply").click(); });
+  $("stop").addEventListener("click", function () { if (state.ctrl) state.ctrl.abort(); });
+
+  $("tabs").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    state.tab = b.getAttribute("data-tab"); showTab();
+  });
+  $("devices").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    state.dev = b.getAttribute("data-dev"); showDevice();
+    if (state.tab !== "preview") { state.tab = "preview"; showTab(); }
+  });
+
+  $("copy").addEventListener("click", function () {
+    var t = T();
+    var done = function () { $("copy").textContent = t.copied; setTimeout(function () { $("copy").textContent = T().copy; }, 1500); };
+    var fallback = function () {
+      state.tab = "code"; showTab();
+      var r = document.createRange(); r.selectNodeContents($("code"));
+      var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    };
+    try { navigator.clipboard.writeText(state.html).then(done, fallback); } catch (e) { fallback(); }
+  });
+
+  $("save").addEventListener("click", function () {
+    var t = T();
+    if (!downloads || !state.html) { setStatus(t.saveFail, "err"); return; }
+    downloads.save({ filename: "website.html", data: state.html }).catch(function (e) {
+      if (e && e.code === "declined") return;
+      setStatus(t.saveFail, "err");
+    });
+  });
+
+  $("lang").addEventListener("click", function () {
+    lang = lang === "ar" ? "en" : "ar";
+    try { localStorage.setItem("sg-lang", lang); } catch (e) {}
+    applyLang();
+    if (!state.busy) setStatus(state.html ? T().done : "");
+  });
+
+  applyLang(); showTab(); showDevice(); setStatus("");
+
+  // Capabilities light up after load; the page is complete without them.
+  if (window.claude && window.claude.use) {
+    window.claude.use("sample").then(function (s) { sample = s; if (!s) setStatus(T().unavailable, "err"); }).catch(function () { setStatus(T().unavailable, "err"); });
+    window.claude.use("downloads").then(function (d) { downloads = d; if (state.html) $("save").disabled = !d; }).catch(function () {});
+    Promise.all([window.claude.use("db"), window.claude.use("user")]).then(function (r) {
+      if (!r[0] || !r[1]) return null;
+      return r[1].id().then(function (id) {
+        if (!id) return;
+        db = r[0]; uid = id;
+        $("hist-panel").hidden = false;
+        renderHist();
+        subscribeHist();
+      });
+    }).catch(function () {});
+  } else {
+    setStatus(T().unavailable, "err");
+  }
+})();
+</script>
+
+</body></html>
